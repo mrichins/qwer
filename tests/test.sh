@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Run with: bash tests/test.sh   (or /bin/bash tests/test.sh for macOS bash 3.2)
+# Black-box CLI tests. Run via `make test`, or: QWER_BIN=bin/qwer bash tests/test.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
-Q=$here/bin/qwer
+Q=${QWER_BIN:-$here/bin/qwer}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+REAL_HOME=$HOME
 export HOME=$tmp/home; mkdir -p "$HOME"
 unset TMUX QWER_AGENT QWER_DIR
 pass=0; fail=0
@@ -131,8 +132,8 @@ eq "QWER_DIR override" "$(cd / && QWER_DIR="$(cd "$tmp/repo" && "$Q" path)" "$Q"
 # --- guide, doctor, install
 eq "guide" "$(rc "$Q" guide)" 0
 eq "doctor" "$(rc "$Q" doctor)" 0
-BINDIR=$tmp/bin "$here/install.sh" >/dev/null
-eq "symlink works" "$("$tmp/bin/qwer" version)" "$("$Q" version)"
+HOME=$REAL_HOME make -s -C "$here" install BINDIR="$tmp/bin" >/dev/null
+eq "make install works" "$("$tmp/bin/qwer" version)" "$("$Q" version)"
 
 echo "passed=$pass failed=$fail"
 [ "$fail" = 0 ]
